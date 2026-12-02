@@ -1,6 +1,11 @@
 # Local Network Control
 
-> Latest implementation in v9.97 firmware
+> Latest implementation: firmware release 261026
+>
+> | Product | Firmware version |
+> |---------|:---:|
+> | iQ3 | 10.90 |
+> | iQ3 2.0 / iQ3 2.1 | 10.51 |
 
 There is a HTTP server running on the Tailwind iQ3 Garage Door Opener so we can send HTTP requests to the specific URLs to write or send commands or read the status from the HTTP server.(Currently, local network control is under beta test stage. More security features would be involved in later versions.)
 
@@ -20,13 +25,15 @@ In the current solution, we can use mDNS to search for local devices.<br>
 We can also find the information about the device.
 
 mDNS TXT Record:
-| Vendor | tailwind | company name | 
+| Key | Example | Brief |
 |-------|:---:|-----------|
-| HW ver | V1.3 | Hardware version
-| SW ver | 9.97 | Firmware version |
+| vendor | tailwind | Company name |
+| HW ver | V1.3 | Hardware version |
+| SW ver | 10.51 | Firmware version |
+| FW ver | 10.51 | Firmware version, same value as "SW ver" (iQ3 2.0 / iQ3 2.1 only) |
 | device_id | _30_ae_a4_80_18_80_ | Device ID |
-| HomeKit | 1 | 1: support HomeKit 0: no HomeKit |
-| Product | iQ3 | Product model type |
+| Homekit | 1 | 1: support HomeKit 0: no HomeKit |
+| product | iQ3 | Product model type: "iQ3", "iQ3 2.0" or "iQ3 2.1" |
 
 
 
@@ -36,7 +43,7 @@ mDNS TXT Record:
 dns-sd -Z
 _http._tcp                                      PTR     TW-WebServer._http._tcp
 TW-WebServer._http._tcp                         SRV     0 0 80 tailwind-30aea4801880.local. ; Replace with unicast FQDN of target host
-TW-WebServer._http._tcp                         TXT     "device_id=_30_ae_a4_80_18_80_" "Secure code=1234" "Homekit=0" "SW ver=9.95" "HW ver=V1.0" "vendor=tailwind"
+TW-WebServer._http._tcp                         TXT     "device_id=_30_ae_a4_80_18_80_" "Homekit=0" "SW ver=9.95" "HW ver=V1.0" "vendor=tailwind"
 dns-sd -G v4 tailwind-30aea4801880.local
 DATE: ---Sat 15 May 2021---
 11:35:27.080  ...STARTING...
@@ -99,16 +106,41 @@ The raw content of the request would be like this, a TOKEN filed will be added i
 | HTTP URL | http://tailwind-30aea4801880.local/json |
 | HTTP Method | POST | 
 | JSON Data |     {<br>  "version": "0.1",<br>"data": {<br>"type": "get",<br>"name": "dev_st"<br>}<br>} |
-| Response | iQ3 device response: <br> {"result": "OK","product": "iQ3","dev_id": "_30_ae_a4_80_18_80_","proto_ver": "0.2","door_num": 3,"night_mode_en": 0,"fw_ver": “10.10","led_brightness": 10, "router_rssi": -31, "server_monitor": false, "data": {"door1": {"index": 0,"status": "open","lockup": 0,"disabled": 0},"door2": {"index": 1,"status": "close","lockup": 0,"disabled": 0},"door3": {"index": 2,"status": "close","lockup": 0,"disabled": 0}}} <br><br>Light device response:<br>{"result": "OK","product": "light","dev_id": "_30_ae_a4_80_18_80_","proto_ver": "0.1","pwm_channel": 1,"fw_ver": "9.03","data": {"mode":"auto","light": {"power": 29,"frequency": 5000 },"radar": {"distance": 15,"lux": 1000,"delay": 300}}}<br><br>Fail: <br>{"result": "Fail","info":"xxxxxx"} <br>|
+| Response | iQ3 device response: <br> {"result": "OK","product": "iQ3","dev_id": "_30_ae_a4_80_18_80_","proto_ver": "0.1","door_num": 3,"night_mode_en": 0,"fw_ver": "10.90","led_brightness": 10,"seq_num": 12,"router_rssi": -31,"server_monitor": true,"data": {"door1": {"index": 0,"status": "open","lockup": 0,"disabled": 0},"door2": {"index": 1,"status": "close","lockup": 0,"disabled": 0},"door3": {"index": 2,"status": "close","lockup": 0,"disabled": 0}}} <br><br>iQ3 2.0 / iQ3 2.1 device response: <br> {"result": "OK","product": "iQ3 2.1","dev_id": "_30_ae_a4_80_18_80_","proto_ver": "0.1","door_num": 3,"night_mode_en": 0,"fw_ver": "10.51","led_brightness": 10,"seq_num": 12,"light_st": 1,"router_rssi": -31,"server_monitor": true,"data": {"door1": {"index": 0,"status": "open","lockup": 0,"disabled": 0,"obst": 0},"door2": {"index": 1,"status": "close","lockup": 0,"disabled": 0,"obst": 0},"door3": {"index": 2,"status": "close","lockup": 0,"disabled": 0,"obst": 0}}} <br><br>Light device response:<br>{"result": "OK","product": "light","dev_id": "_30_ae_a4_80_18_80_","proto_ver": "0.1","pwm_channel": 1,"fw_ver": "9.03","data": {"mode":"auto","light": {"power": 29,"frequency": 5000 },"radar": {"distance": 15,"lux": 1000,"delay": 300}}}<br><br>Fail: <br>{"result": "Fail","info":"xxxxxx"} <br>|
 | Device Action | Return current device status in JSON format.|
 |CURL example | curl http://tailwind-30aea4801880.local/json -d '{"version": "0.1", "data": {"type": "get", "name": "dev_st"}}' -H "TOKEN:869769" |
 
 | Key | Value | Example | Brief |
 | --  | ---   | ---     | ---   |
-| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future useage |
+| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future usage |
 | data | JSON object | | |
 | type | string | "get" | get: read <br> set: write <br> |
 | name | string | "dev_st" | Read device status |
+
+Fields of the iQ3 device response:
+
+| Key | Value | Example | Brief |
+| --  | ---   | ---     | ---   |
+| result | string | "OK" | "OK" or "Fail". When it is "Fail", the reason is given in "info". |
+| product | string | "iQ3" | Product model: "iQ3", "iQ3 2.0" or "iQ3 2.1" |
+| dev_id | string | "\_30_ae_a4_80_18_80_" | Device ID |
+| proto_ver | string | "0.1" | JSON protocol version of the device |
+| door_num | integer | 3 | Number of doors configured on the device |
+| night_mode_en | integer | 0 | 1: night mode enabled<br>0: night mode disabled |
+| fw_ver | string | "10.51" | Firmware version |
+| led_brightness | integer | 10 | Brightness of the status LED, ranges from 0 to 100 |
+| seq_num | integer | 12 | Sequence number, increased by 1 for every status response or notification the device builds. It restarts from 0 after a reboot. |
+| light_st | integer | 1 | State of the garage door opener light (iQ3 2.0 / iQ3 2.1 only).<br>1: on<br>0: off<br>-1: unknown, or the door protocol has no light control (see 3.9) |
+| router_rssi | integer | -31 | RSSI of the Wi-Fi connection |
+| server_monitor | bool | true | Server connection monitoring enabled or disabled (see 3.8) |
+| data | JSON object | | One "doorN" object for each configured door |
+| index | integer | 0 | Door index, the same value as door_idx used in commands |
+| status | string | "open" | "open" or "close" |
+| lockup | integer | 0 | iQ3: 1 means the door is locked out after failed operations, it can not be controlled until it is operated manually or the device is rebooted.<br>iQ3 2.0 / iQ3 2.1: 1 means the opener is locked (Security+ 2.0 lock). |
+| disabled | integer | 0 | 1: door is disabled, commands for this door are ignored<br>0: door is enabled |
+| obst | integer | 0 | 1: obstruction detected<br>0: no obstruction<br>(iQ3 2.0 / iQ3 2.1 only, only reported for door 1) |
+
+> Note: if the device has been disabled by Tailwind, it does not report door status. The response is: <br> {"result": "Fail", "info": "This device has been disabled. Contact Tailwind support for details."}
 
 
 ### 3.2 Set Status Report URL (For all kinds of devices)
@@ -120,8 +152,8 @@ Use this API to set the notification URL.(HTTPS not supported yet.)
 | -- | :-- |
 | HTTP URL | http://tailwind-30aea4801880.local/json |  
 | HTTP Method | POST |
-| JSON Data | {<br>"product": "iQ3",<br>"version": "0.1"<br>"data": {<br>"type": "set",<br>"name": "notify_url",<br>"value": {<br>"url": "http://192.168.1.1:8888/report”,<br>"proto": "http",<br>"enable": 1,<br>}<br>}<br>}<br>|
-| Response | {"result": "OK"}<br><br>{"result": "Fail", "Info": "xxxxxx"}<br> |
+| JSON Data | {<br>"product": "iQ3",<br>"version": "0.1",<br>"data": {<br>"type": "set",<br>"name": "notify_url",<br>"value": {<br>"url": "http://192.168.1.1:8888/report",<br>"proto": "http",<br>"enable": 1<br>}<br>}<br>}<br>|
+| Response | {"result": "OK"}<br><br>{"result": "Fail", "info": "xxxxxx"}<br> |
 | Device Action | Set how the device should report door status when door status changed.
 HTTP server and UDP server can either be supported now.|
 | CURL example |HTTP:<br>curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.1", "data": {"type": "set", "name": "notify_url", "value": {"enable": 1,"proto":"http", "url":"http://192.168.3.61:8888/test"}}}' -H "TOKEN:869769"<br><br>UDP:<br>curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.1", "data": {"type": "set", "name": "notify_url", "value": {"enable": 1,"proto":"udp", "url":"192.168.3.61:8888"}}}' -H "TOKEN:869769"<br>|
@@ -129,7 +161,7 @@ HTTP server and UDP server can either be supported now.|
 | Key | Value | Example | Brief |
 | --  | ---   | ---     | ---   |
 | product | string | "iQ3" | iQ3:Garage door opener device <br>Light: Light Controller device <br>|
-| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future useage |
+| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future usage |
 | data | JSON object | | |
 | type | string | "set" | get: read <br> set: write <br> |
 | name | string | "notify_url" | Set device notification method |
@@ -139,24 +171,33 @@ HTTP server and UDP server can either be supported now.|
 |enable | integer | 1 | 1: enable status report<br>0: disable status report<br>|
 
 The payload of a device notification message would like this:<br>
-The JSON object with key named 'notify' is the notification event, it indicates with door's status has changed.<br>
-Others are the current status of the device<br><br>
+The JSON object with key named 'notify' is the notification event, it indicates which door's status has changed.<br>
+Others are the current status of the device, in the same format as the response of 3.1.<br><br>
 
-{"result": "OK","product": "iQ3","dev_id": "_30_ae_a4_80_18_80_","proto_ver": "0.1","door_num": 3,"night_mode_en": 1,"fw_ver": "10.10","led_brightness": 10,"data": {"door1": {"index": 0,"status": "close","lockup": 0,"disabled": 0}
-,"door2": {"index": 1,"status": "open","lockup": 0,"disabled": 0}
-,"door3": {"index": 2,"status": "close","lockup": 0,"disabled": 0}
-},<br><font size="4" color="red">"notify": {"door_idx": 2,"event": "open"}</font>
+{"result": "OK","product": "iQ3 2.1","dev_id": "_30_ae_a4_80_18_80_","proto_ver": "0.1","door_num": 3,"night_mode_en": 1,"fw_ver": "10.51","led_brightness": 10,"seq_num": 13,"light_st": 1,"router_rssi": -31,"server_monitor": true,"data": {"door1": {"index": 0,"status": "close","lockup": 0,"disabled": 0,"obst": 0}
+,"door2": {"index": 1,"status": "open","lockup": 0,"disabled": 0,"obst": 0}
+,"door3": {"index": 2,"status": "close","lockup": 0,"disabled": 0,"obst": 0}
+},<br><font size="4" color="red">"notify": {"door_idx": 1,"event": "open"}</font>
 }
 
 Currently supported events are: 
-| Event | Description |
-|-------|:---|
-| open | Door opened |
-| close | Door closed |
-| lock | Door lockup |
-| enable | Door enabled |
-| disable | Door disabled |
-| reboot | Device rebooted after receiving a reboot command|
+| Event | Description | Supported by |
+|-------|:---|:---|
+| open | Door opened | All |
+| close | Door closed | All |
+| partial | Door partially opened (open command with partial_time) | All |
+| lock | Door lockup | All |
+| enable | Door enabled | All |
+| disable | Door disabled | All |
+| reboot | Device rebooted after receiving a reboot command| All |
+| light_on | Garage door opener light turned on | iQ3 2.0 / iQ3 2.1 |
+| light_off | Garage door opener light turned off | iQ3 2.0 / iQ3 2.1 |
+| obstructed | Obstruction detected on door 1 | iQ3 2.0 / iQ3 2.1 |
+| obstruction_cleared | Obstruction on door 1 has been cleared | iQ3 2.0 / iQ3 2.1 |
+
+> Note: door_idx in the 'notify' object is the 0-based door index (0: door 1, 1: door 2, 2: door 3). The 'reboot', 'light_on' and 'light_off' events are not related to a specific door, so there is no door_idx in the 'notify' object, e.g. "notify": {"event": "light_on"}
+
+> Note: if the device has been disabled by Tailwind, no notification is sent.
 
 
 ### 3.3 Open or Close Door Command (For iQ3 devices, supported since v9.96)
@@ -165,24 +206,33 @@ Currently supported events are:
 |-------|:---|
 | HTTP URL | http://tailwind-30aea4801880.local/json |
 | HTTP Method | POST | 
-| JSON Data| {<br>"product": "iQ3",<br>"version": "0.1",<br>"data": {<br>"type": "set",<br>"name": "door_op",<br>"value": {<br>"door_idx": 1,<br>"cmd": "open",<br>}<br>}<br>}<br> |
+| JSON Data| {<br>"product": "iQ3",<br>"version": "0.1",<br>"data": {<br>"type": "set",<br>"name": "door_op",<br>"value": {<br>"door_idx": 1,<br>"cmd": "open"<br>}<br>}<br>}<br> |
 |Response| {"result": "OK"} <br>{"result": "Fail","info":"xxxxxx"}<br>|
-| Device Action| For open/close door command, if door is currently closed/open, trigger IO pulse to open/close the door.|
+| Device Action| For open/close door command, if door is currently closed/open, trigger the door opener to open/close the door. If the door is already in the requested state, the device replies OK and does nothing.|
 | CURL example| open door: <br> curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.1", "data": {"type": "set", "name": "door_op","value":{"door_idx":1, "cmd":"open"}}}' -H "TOKEN:869769"<br><br> close door: <br> curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.1", "data": {"type": "set", "name": "door_op","value":{"door_idx":1, "cmd":"close"}}}' -H "TOKEN:869769"<br><br> partial open door: <br> curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.1", "data": {"type": "set", "name": "door_op","value":{"door_idx":1, "cmd":"open", "partial_time": 15000}}}' -H "TOKEN:869769"<br>|
 
 | Key | Value | Example | Brief |
 | --  | ---   | ---     | ---   |
 | product | string | "iQ3" | iQ3:Garage door opener device <br>Light: Light Controller device <br>|
-| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future useage |
+| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future usage |
 | data | JSON object | | |
 | type | string | "set" | get: read <br> set: write <br> |
 | name | string | "door_op" | Door Open/Close Operation |
 | value | JSON object | | |
 | door_idx | integer | 1 |0: door 1<br>1: door 2<br>2: door 3<br>|
-| cmd | string | "open" | "open”: open door<br>"close”: close door<br>|
+| cmd | string | "open" | "open": open door<br>"close": close door<br>"disable": disable the door, it ignores all commands until it is enabled again<br>"enable": enable the door<br>"toggle": trigger the door opener once, no matter what the current door status is (iQ3 2.0 / iQ3 2.1 only)<br>|
 |partial_time| integer|15000|optional. Door partial open time (ms). Only work with open door command.|
 
-> Note: if door status changed due to the command, a FCM notification will be sent to the phone app with the following format: <br><br> Local Network Control opened/closed xxx(Devcie Name) yyy(Door Name) on ddd(Date) at ttt(Time)
+Error responses of this command:
+
+| Response | Reason |
+|-------|:---|
+| {"result": "Fail", "info": "invalid door_idx"} | door_idx is out of range, or the door is not configured on this device |
+| {"result": "Fail", "info": "unsupported cmd"} | cmd is not one of the values listed above |
+| {"result": "Fail", "info": "door_idx key missing"} <br> {"result": "Fail", "info": "cmd key missing"} | A required key is missing |
+| {"result": "Fail", "info": "This device has been disabled. Contact Tailwind support for details."} | The device has been disabled by Tailwind, all door operations are rejected |
+
+> Note: if door status changed due to the command, a FCM notification will be sent to the phone app with the following format: <br><br> Local Network Control opened/closed xxx(Device Name) yyy(Door Name) on ddd(Date) at ttt(Time)
 
 ### 3.4 Set Status LED Brightness(For iQ3 device, supported since 9.96)
 
@@ -192,8 +242,8 @@ Currently supported events are:
 |-------|:---|
 | HTTP URL | http://tailwind-30aea4801880.local/json |
 | HTTP Method | POST | 
-| JSON Data|     {<br>"product": "iQ3",<br>"version": "0.1"<br>"data": {<br>"type": "set",<br>"name": "status_led",<br>"value": {<br>"brightness": 100<br>}<br>}<br>}<br>|
-|Response|{"result": "OK"}<br>{"result": "Fail", "Info": "xxxxxx"}|
+| JSON Data|     {<br>"product": "iQ3",<br>"version": "0.1",<br>"data": {<br>"type": "set",<br>"name": "status_led",<br>"value": {<br>"brightness": 100<br>}<br>}<br>}<br>|
+|Response|{"result": "OK"}<br>{"result": "Fail", "info": "xxxxxx"}|
 |Device Action|Device will set the Green LED brightness after it gets online successfully.|
 |CURL example| curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.1", "data": {"type": "set", "name": "status_led", "value": {"brightness": 100}}}' -H "TOKEN:869769"|
 
@@ -201,7 +251,7 @@ Currently supported events are:
 | Key | Value | Example | Brief |
 | --  | ---   | ---     | ---   |
 | product | string | "iQ3" | iQ3:Garage door opener device <br>Light: Light Controller device <br>|
-| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future useage |
+| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future usage |
 | data | JSON object | | |
 | type | string | "set" | get: read <br> set: write <br> |
 | name | string | "status_led" | Set status LED brightness |
@@ -218,7 +268,7 @@ Currently supported events are:
 | HTTP URL | http://tailwind-30aea4801880.local/json |
 | HTTP Method | POST | 
 | JSON Data|   {<br>"product":"light",<br>"version":"0.1",<br> "data":{<br>"type":"set",<br>"name":"dev_op",<br>"value":{<br>"power":50,<br>"delay":300,<br>"lux":1000,<br>"distance":15,<br>"mode":"auto"<br>}<br>}<br>}|
-|Response|{"result": "OK"}<br>{"result": "Fail", "Info": "xxxxxx"}|
+|Response|{"result": "OK"}<br>{"result": "Fail", "info": "xxxxxx"}|
 |Device Action|Device will parse each give parameters and apply those given parameters.|
 |CURL example| curl http://tailwind-30aea4801880.local/json -d '{"product":"light","version":"0.1", "data":{"type":"set","name":"dev_op","value":{"power":50,"delay":300,"lux":1000,"distance":15,"mode":"auto"}}}' -H "TOKEN:869769"<br><br>curl http://tailwind-30aea4801880.local/json -d '{"product":"light","version":"0.1", "data":{"type":"set","name":"dev_op","value":{"power":50, "mode":"manual"}}}' -H "TOKEN:869769"|
 
@@ -226,7 +276,7 @@ Currently supported events are:
 | Key | Value | Example | Brief |
 | --  | ---   | ---     | ---   |
 | product | string | "light" | light: Light Controller device <br>|
-| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future useage |
+| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future usage |
 | data | JSON object | | |
 | type | string | "set" | get: read <br> set: write <br> |
 | name | string | "dev_op" | Set Light Controller Parameters |
@@ -248,16 +298,16 @@ Currently supported events are:
 |-------|:---|
 | HTTP URL | http://tailwind-30aea4801880.local/json |
 | HTTP Method | POST | 
-| JSON Data|       {<br>"product": "iQ3",<br>"version": "0.2"<br>"data": {<br>"type": "set",<br>"name": “identify"<br>}<br>}|
-|Response|{"result": "OK"}<br>{"result": "Fail", "Info": "xxxxxx"}|
-|Device Action|Device will blink the white led thress times.|
+| JSON Data|       {<br>"product": "iQ3",<br>"version": "0.2",<br>"data": {<br>"type": "set",<br>"name": "identify"<br>}<br>}|
+|Response|{"result": "OK"}<br>{"result": "Fail", "info": "xxxxxx"}|
+|Device Action|Device will blink the white led three times.|
 |CURL example| curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.2", "data": {"type": "set", "name": "identify"}}' -H "TOKEN:869769"|
 
 
 | Key | Value | Example | Brief |
 | --  | ---   | ---     | ---   |
 | product | string | "iQ3" | iQ3:Garage door opener device <br>Light: Light Controller device <br>|
-| version | string | "0.2" | JSON protocol version number, 0.2 for current version, reserved for future useage |
+| version | string | "0.2" | JSON protocol version number, 0.2 for current version, reserved for future usage |
 | data | JSON object | | |
 | type | string | "set" | get: read <br> set: write <br> |
 | name | string | "identify" | To identify the device |
@@ -267,12 +317,12 @@ Currently supported events are:
 > Use this to reboot an iQ3 device. 
 
 
-| Brief | To identify a Device | 
+| Brief | To reboot a Device | 
 |-------|:---|
 | HTTP URL | http://tailwind-30aea4801880.local/json |
 | HTTP Method | POST | 
-| JSON Data|       {<br>"product": "iQ3",<br>"version": "0.2"<br>"data": {<br>"type": "set",<br>"name": "reboot"<br>}<br>}|
-|Response|{"result": "OK"}<br>{"result": "Fail", "Info": "xxxxxx"}|
+| JSON Data|       {<br>"product": "iQ3",<br>"version": "0.2",<br>"data": {<br>"type": "set",<br>"name": "reboot"<br>}<br>}|
+|Response|{"result": "OK"}<br>{"result": "Fail", "info": "xxxxxx"}|
 |Device Action|Device will reboot in about 2 seconds.|
 |CURL example| curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.2", "data": {"type": "set", "name": "reboot"}}' -H "TOKEN:869769"|
 
@@ -280,7 +330,7 @@ Currently supported events are:
 | Key | Value | Example | Brief |
 | --  | ---   | ---     | ---   |
 | product | string | "iQ3" | iQ3:Garage door opener device <br>Light: Light Controller device <br>|
-| version | string | "0.2" | JSON protocol version number, 0.2 for current version, reserved for future useage |
+| version | string | "0.2" | JSON protocol version number, 0.2 for current version, reserved for future usage |
 | data | JSON object | | |
 | type | string | "set" | get: read <br> set: write <br> |
 | name | string | "reboot" | To reboot the device |
@@ -294,12 +344,12 @@ Currently supported events are:
     
 > If users want to use iQ3 in a local network without internet access, this API can be use to disable the server connection monitoring feature, so the device would never reboot itself even if there is no internet access.
 
-| Brief | To identify a Device | 
+| Brief | Enable or disable server connection monitoring | 
 |-------|:---|
 | HTTP URL | http://tailwind-30aea4801880.local/json |
 | HTTP Method | POST | 
-| JSON Data|       {<br>"product": "iQ3",<br>"version": "0.2"<br>"data": {<br>"type": "set",<br>"name": "server_monitor",<br>"value": {<br>"enable": true<br>}<br>}<br>}|
-|Response|{"result": "OK"}<br>{"result": "Fail", "Info": "xxxxxx"}|
+| JSON Data|       {<br>"product": "iQ3",<br>"version": "0.2",<br>"data": {<br>"type": "set",<br>"name": "server_monitor",<br>"value": {<br>"enable": true<br>}<br>}<br>}|
+|Response|{"result": "OK"}<br>{"result": "Fail", "info": "xxxxxx"}|
 |Device Action|Enable or disable server connection monitoring on device|
 |CURL example| curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.2", "data": {"type": "set", "name": "server_monitor", "value": {"enable": true}}}' -H "TOKEN:869769"|
 
@@ -307,9 +357,43 @@ Currently supported events are:
 | Key | Value | Example | Brief |
 | --  | ---   | ---     | ---   |
 | product | string | "iQ3" | iQ3:Garage door opener device <br>Light: Light Controller device <br>|
-| version | string | "0.2" | JSON protocol version number, 0.2 for current version, reserved for future useage |
+| version | string | "0.2" | JSON protocol version number, 0.2 for current version, reserved for future usage |
 | data | JSON object | | |
 | type | string | "set" | get: read <br> set: write <br> |
 | name | string | "server_monitor" | Enable or disable server connection monitoring |
 | value | JSON object | | |
-| enable | bool | true (or flase) | enable (or disable) server connection monitoring.|
+| enable | bool | true (or false) | enable (or disable) server connection monitoring.|
+
+
+### 3.9 Garage Door Opener Light Control (For iQ3 2.0 / iQ3 2.1 devices, supported since v10.51 firmware)
+
+> Use this to turn the light of the garage door opener on or off. It only works when the door opener is connected with the Security+ 1.0 or Security+ 2.0 protocol. Other door protocols (e.g. dry contact) have no channel to the opener light, the device replies with a "Fail" result.
+
+| Brief | Garage Door Opener Light On / Off / Toggle | 
+|-------|:---|
+| HTTP URL | http://tailwind-30aea4801880.local/json |
+| HTTP Method | POST | 
+| JSON Data|       {<br>"product": "iQ3",<br>"version": "0.1",<br>"data": {<br>"type": "set",<br>"name": "light_op",<br>"value": {<br>"cmd": "on"<br>}<br>}<br>}|
+|Response|{"result": "OK", "light_st": 0}<br>{"result": "Fail", "info": "xxxxxx"}|
+|Device Action|Send the light command to the garage door opener.|
+|CURL example| light on: <br> curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.1", "data": {"type": "set", "name": "light_op", "value": {"cmd": "on"}}}' -H "TOKEN:869769"<br><br> light off: <br> curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.1", "data": {"type": "set", "name": "light_op", "value": {"cmd": "off"}}}' -H "TOKEN:869769"<br><br> toggle light: <br> curl http://tailwind-30aea4801880.local/json -d '{"product": "iQ3", "version": "0.1", "data": {"type": "set", "name": "light_op", "value": {"cmd": "toggle"}}}' -H "TOKEN:869769"|
+
+
+| Key | Value | Example | Brief |
+| --  | ---   | ---     | ---   |
+| product | string | "iQ3" | iQ3:Garage door opener device <br>Light: Light Controller device <br>|
+| version | string | "0.1" | JSON protocol version number, 0.1 for current version, reserved for future usage |
+| data | JSON object | | |
+| type | string | "set" | get: read <br> set: write <br> |
+| name | string | "light_op" | Garage door opener light operation |
+| value | JSON object | | |
+| cmd | string | "on" | "on": turn the light on<br>"off": turn the light off<br>"toggle": toggle the light<br>|
+
+> Note: light_st in the response is the light state known by the device at the moment the command is received (1: on, 0: off, -1: unknown), not the state after the command. When the garage door opener confirms the new state, the device sends a 'light_on' or 'light_off' notification (see 3.2), and the new state can also be read from light_st in the device status (see 3.1).
+
+Error responses of this command:
+
+| Response | Reason |
+|-------|:---|
+| {"result": "Fail", "info": "light_op: door protocol has no GDO light control (SecPlus 1.0/2.0 only)"} | The door protocol in use is not Security+ 1.0 / 2.0 |
+| {"result": "Fail", "info": "light_op: cmd must be 'on', 'off', or 'toggle'"} | cmd is missing or not supported |
